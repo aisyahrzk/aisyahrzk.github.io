@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "agreement means nothing if everyone thinks the same."
+title: "more data didn't save me."
 date: 2026-12-01 00:30 +0800
 categories: research speech
 ---
