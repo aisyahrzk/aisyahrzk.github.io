@@ -16,21 +16,23 @@ It wasn't. The 538-hour model was worse than the base model on almost every test
 | fine-tune | WER vs base (spontaneous) | WER vs base (read) | noise clips turned into text |
 |---|---|---|---|
 | 70 h, labels from another model | 1.5% better | 2.6% worse | 3% |
-| 538 h, "gold" labels | 3.8% worse | 19.7% worse | 94% |
+| 538 h, labels from similar models | 3.8% worse | 19.7% worse | 94% |
 
 *(Lower WER is better. The base model turns 100% of the noise clips into text.)*
 
 So this post is about pseudo-labelling, and the few tricks that actually made a difference for me.
 
-## 1. check who wrote your labels
+## 1. your ensemble needs to disagree
 
-The 538-hour set came with labels called "gold", so I never really questioned them (lesson number one, I guess :P). When I finally compared them to what the base model outputs on the same audio, they matched on 74 to 81% of clips.
+The 538-hour labels weren't a mystery. I made them myself with an autolabelling pipeline: run several ASR models on the same audio and keep the clips where they agree. It's the same idea as any ensemble. Different models learn different things, so when they all agree, the label is probably right.
 
-The gold labels were mostly the model itself.
+The catch is in "different". My models weren't that different. They had similar architectures, so they made similar mistakes. When they agreed, it was often on the same wrong answer, and agreement can't catch a mistake everyone makes (lesson number one, I guess :P).
+
+I only saw how bad it was when I compared the labels to what the base model outputs on the same audio. They matched on 74 to 81% of clips. The labels were mostly the model I was trying to improve.
 
 That means I was teaching the model what it already says. Where it was right, nothing new. Where it was wrong, I was teaching it to be wrong more confidently. It's like studying for an exam using your own old answers.
 
-This check takes ten minutes: run your base model on a sample, compute WER between its output and your labels. If most clips are near zero, you're not adding information.
+This check takes ten minutes: run your base model on a sample, compute WER between its output and your labels. If most clips are near zero, your labelling pipeline is mostly your own model.
 
 ## 2. label with a different architecture
 
@@ -40,13 +42,13 @@ So the goal isn't to turn Qwen into Whisper. It's to borrow the part Whisper kno
 
 ## 3. use agreement as your confidence score
 
-Because the two models make *different* mistakes, comparing them tells you something. Where they agree, the label is probably right. Where they disagree, one of them is guessing.
+Once the models really are different, agreement starts to mean something. Where Whisper and Qwen agree, the label is probably right, because they rarely make the same mistake. Where they disagree, one of them is guessing.
 
-Keeping only the clips where they agreed did better than picking the same number of hours at random. With your own model's labels you can't do this at all: it always agrees with itself.
+Keeping only the clips where they agreed did better than picking the same number of hours at random. With similar models, agreement is cheap: they agree on the same mistakes, so the filter lets those through.
 
 ## 4. look at the label habits, not just the accuracy
 
-The self-labelled set had no digits at all, so the model learned to write "6,5%" as *enam koma lima persen*, while the test sets write digits. Thousands of labels used the Malay spelling *kerana* instead of the Indonesian *karena*, and the model picked that up too.
+The 538-hour set had no digits at all, so the model learned to write "6,5%" as *enam koma lima persen*, while the test sets write digits. Thousands of labels used the Malay spelling *kerana* instead of the Indonesian *karena*, and the model picked that up too.
 
 None of this looks wrong when you skim a few rows. The sentences read fine. They're just shaped like the model that wrote them. Count digits, spelling variants and empty rows in your labels before training, because label habits become output habits.
 
@@ -66,7 +68,7 @@ With tricks 2 to 5, a 772-hour run cut errors on spontaneous speech by about 8% 
 
 | fine-tune | WER vs base (spontaneous) | WER vs base (read) | noise clips turned into text |
 |---|---|---|---|
-| 538 h, "gold" labels | 3.8% worse | 19.7% worse | 94% |
+| 538 h, labels from similar models | 3.8% worse | 19.7% worse | 94% |
 | **772 h, tricks 2–5** | **7.6% better** | 1.4% worse | 9% |
 
 I should be honest about one thing: the 538-hour and 772-hour runs differ in more than just the labels (size, agreement threshold, digit handling, filtering). I can only explain the gap because I had tested each of those changes on its own in smaller runs before, and every one of them pointed the same way.
