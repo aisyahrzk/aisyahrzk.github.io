@@ -13,12 +13,10 @@ If you work in machine learning, you've probably heard this a hundred times: mor
 
 It wasn't. The 538-hour model was worse than the base model on almost every test set. The 70-hour one was better. The only real difference was where the labels came from.
 
-| fine-tune | WER vs base (spontaneous) | WER vs base (read) | noise clips turned into text |
-|---|---|---|---|
-| 70 h, labels from another model | 1.5% better | 2.6% worse | 3% |
-| 538 h, labels from similar models | 3.8% worse | 19.7% worse | 94% |
-
-*(Lower WER is better. The base model turns 100% of the noise clips into text.)*
+| fine-tune | WER vs base (spontaneous) | WER vs base (read) |
+|---|---|---|
+| 70 h, labels from another model | 1.5% better | 2.6% worse |
+| 538 h, labels from similar models | 3.8% worse | 19.7% worse |
 
 So this post is about pseudo-labelling, and the few tricks that actually made a difference for me.
 
@@ -50,26 +48,20 @@ Keeping only the clips where they agreed did better than picking the same number
 
 The 538-hour set had no digits at all, so the model learned to write "6,5%" as *enam koma lima persen*, while the test sets write digits. Thousands of labels used the Malay spelling *kerana* instead of the Indonesian *karena*, and the model picked that up too.
 
-None of this looks wrong when you skim a few rows. The sentences read fine. They're just shaped like the model that wrote them. Count digits, spelling variants and empty rows in your labels before training, because label habits become output habits.
+None of this looks wrong when you skim a few rows. The sentences read fine. They're just shaped like the model that wrote them. Count digits and spelling variants in your labels before training, because label habits become output habits.
 
 ## 5. check for benchmark leaks with n-grams
 
 Pseudo-labelling usually means scraping a lot of audio, and some of it will be the same podcasts your test set came from. Exact matching won't catch it because the clips are cut differently. Checking for shared 8-grams between labels and test transcripts found a handful of leaked clips that exact match missed.
 
-## 6. pseudo-labels can't say nothing
-
-Every model I tried, Qwen and Whisper included, turns pure noise into text. So a pseudo-labelling pipeline will never give you an empty label. Your training data ends up with no examples of silence, and the model forgets that "nothing" is an answer.
-
-The fix is to add them yourself: around 9% of rows that are just noise with an empty transcript. In a smaller run, that took noise hallucination from about one clip in seven down to about one in a hundred, at no cost anywhere else. If your model will ever hear hold music or a dead line, you want this.
-
 ## putting it together
 
-With tricks 2 to 5, a 772-hour run cut errors on spontaneous speech by about 8% relative to the base model, with read speech about the same. It was the first fine-tune that clearly beat the base model there, and it had about 11% fewer errors than the 538-hour run. It doesn't have the noise rows from trick 6 yet, which is why it still hallucinates on 9% of noise clips. That's the next run.
+With tricks 2 to 5, a 772-hour run cut errors on spontaneous speech by about 8% relative to the base model, with read speech about the same. It was the first fine-tune that clearly beat the base model there, and it had about 11% fewer errors than the 538-hour run.
 
-| fine-tune | WER vs base (spontaneous) | WER vs base (read) | noise clips turned into text |
-|---|---|---|---|
-| 538 h, labels from similar models | 3.8% worse | 19.7% worse | 94% |
-| **772 h, tricks 2–5** | **7.6% better** | 1.4% worse | 9% |
+| fine-tune | WER vs base (spontaneous) | WER vs base (read) |
+|---|---|---|
+| 538 h, labels from similar models | 3.8% worse | 19.7% worse |
+| **772 h, tricks 2–5** | **7.6% better** | 1.4% worse |
 
 I should be honest about one thing: the 538-hour and 772-hour runs differ in more than just the labels (size, agreement threshold, digit handling, filtering). I can only explain the gap because I had tested each of those changes on its own in smaller runs before, and every one of them pointed the same way.
 
