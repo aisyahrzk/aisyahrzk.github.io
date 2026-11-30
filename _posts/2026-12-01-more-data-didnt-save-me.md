@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "more data didn't save me."
-date: 2026-12-01 10:00 +0800
+date: 2026-12-01 00:30 +0800
 categories: research speech
 ---
 
