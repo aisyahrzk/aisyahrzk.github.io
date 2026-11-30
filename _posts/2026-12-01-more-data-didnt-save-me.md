@@ -3,7 +3,6 @@ layout: post
 title: "more data didn't save me."
 date: 2026-12-01 10:00 +0800
 categories: research speech
-published: false
 ---
 
 I trained an Indonesian speech recognition model on 538 hours of audio, and it got worse. Then I trained it on 70 hours, and it got better.
